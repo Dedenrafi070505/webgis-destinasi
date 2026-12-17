@@ -7,7 +7,11 @@ urlpatterns = [
     # ==========================================
     # HEALTH CHECK
     # ==========================================
-
+path(
+    '',
+    view_peta.dashboard_umkm,
+    name='home'
+),
     path(
         'healthz/',
         view_peta.healthz,
