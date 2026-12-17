@@ -3,8 +3,10 @@ from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 
 from .models import Province, UMKM, DestinasiWisata
+from django.http import HttpResponse
 
-
+def healthz(request):
+    return HttpResponse("OK")
 # ==========================================
 # HALAMAN PETA LAMA
 # ==========================================

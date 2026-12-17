@@ -1,7 +1,24 @@
 from django.urls import path
 from . import views, view_peta
 
+
 urlpatterns = [
+
+    # ==========================================
+    # HEALTH CHECK
+    # ==========================================
+
+    path(
+        'healthz/',
+        view_peta.healthz,
+        name='healthz'
+    ),
+
+
+    # ==========================================
+    # HALAMAN PETA LAMA
+    # ==========================================
+
     path(
         'welcome/',
         views.welcome,
@@ -26,9 +43,11 @@ urlpatterns = [
         name='petakampus'
     ),
 
-    # =========================
+
+    # ==========================================
     # PETA PROVINSI
-    # =========================
+    # ==========================================
+
     path(
         'provinsi/',
         view_peta.peta_provinsi,
@@ -41,63 +60,72 @@ urlpatterns = [
         name='data_provinsi'
     ),
 
-    # =========================
+
+    # ==========================================
     # PETA PERTANIAN
-    # =========================
+    # ==========================================
+
     path(
         'pertanian/',
         view_peta.peta_pertanian,
         name='peta_pertanian'
     ),
 
-    # =========================
+
+    # ==========================================
     # DATA UMKM
-    # =========================
+    # ==========================================
+
     path(
         'data-umkm/',
         view_peta.data_umkm,
         name='data_umkm'
     ),
 
-    # =========================
-    # DATA DESTINASI WISATA
-    # =========================
+
+    # ==========================================
+    # DATA DESTINASI
+    # ==========================================
+
     path(
         'data-destinasi/',
         view_peta.data_destinasi,
         name='data_destinasi'
     ),
 
-    # =========================
-    # DASHBOARD UMKM LAMA
-    # =========================
+
+    # ==========================================
+    # DASHBOARD UTAMA
+    # ==========================================
+
     path(
         'dashboard/',
         view_peta.dashboard_umkm,
         name='dashboard_umkm'
     ),
 
-    # =========================
-    # MENU UMKM
-    # =========================
     path(
         'umkm/',
         view_peta.dashboard_umkm,
         name='umkm'
     ),
 
-    # =========================
-    # DASHBOARD UTAMA
-    # =========================
+
+    # ==========================================
+    # DASHBOARD HOME
+    # ==========================================
+
     path(
         'home/',
         view_peta.dashboard_home,
         name='dashboard_home'
     ),
 
-    # =========================
-    # DESTINASI WISATA
-    # =========================
+
+    # ==========================================
+    # DASHBOARD DESTINASI
+    # ==========================================
+
     path(
         'destinasi/',
         view_peta.dashboard_destinasi,
