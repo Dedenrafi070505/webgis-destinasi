@@ -1,0 +1,4607 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>WebGIS | Dashboard</title>
+
+
+    <!-- ==================================================
+         BOOTSTRAP
+    ================================================== -->
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+
+    <!-- ==================================================
+         LEAFLET
+    ================================================== -->
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+
+    <!-- ==================================================
+         FONT
+    ================================================== -->
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+
+    <!-- ==================================================
+         ICON
+    ================================================== -->
+
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    >
+
+
+    <!-- ==================================================
+         CHART JS
+    ================================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        ::selection {
+            background: #2563eb;
+            color: white;
+        }
+
+
+        /* ==================================================
+           SIDEBAR
+        ================================================== */
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 255px;
+            height: 100vh;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    #111827 0%,
+                    #172033 55%,
+                    #0f172a 100%
+                );
+
+            color: white;
+            padding: 24px 16px;
+            z-index: 2000;
+            overflow-y: auto;
+
+            display: flex;
+            flex-direction: column;
+
+            box-shadow:
+                8px 0 30px rgba(15, 23, 42, 0.12);
+        }
+
+
+        /* ==================================================
+           BRAND
+        ================================================== */
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            padding: 8px 10px 25px;
+
+            border-bottom:
+                1px solid rgba(255,255,255,0.08);
+
+            margin-bottom: 20px;
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+
+            border-radius: 14px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 22px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #2563eb,
+                    #06b6d4
+                );
+
+            box-shadow:
+                0 8px 20px rgba(37,99,235,0.3);
+        }
+
+        .brand-text h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        .brand-text span {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+
+        /* ==================================================
+           MENU
+        ================================================== */
+
+        .sidebar-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #64748b;
+            font-weight: 700;
+            padding: 0 12px;
+            margin-bottom: 10px;
+        }
+
+        .sidebar-menu {
+            flex: 1;
+        }
+
+        .sidebar a.menu-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            color: #cbd5e1;
+            text-decoration: none;
+
+            padding: 12px 13px;
+
+            font-size: 13px;
+
+            border-radius: 12px;
+
+            margin-bottom: 5px;
+
+            transition: 0.25s ease;
+        }
+
+        .sidebar a.menu-link i {
+            font-size: 17px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar a.menu-link:hover {
+            background:
+                rgba(255,255,255,0.08);
+
+            color: white;
+
+            transform:
+                translateX(3px);
+        }
+
+        .sidebar a.menu-link.active {
+            background:
+                linear-gradient(
+                    135deg,
+                    #2563eb,
+                    #3b82f6
+                );
+
+            color: white;
+
+            box-shadow:
+                0 7px 20px rgba(37,99,235,0.28);
+        }
+
+
+        /* ==================================================
+           SIDEBAR FOOTER
+        ================================================== */
+
+        .sidebar-footer {
+            border-top:
+                1px solid rgba(255,255,255,0.08);
+
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        .sidebar-footer-text {
+            font-size: 10px;
+            color: #64748b;
+            text-align: center;
+        }
+
+
+        /* ==================================================
+           TOPBAR
+        ================================================== */
+
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 255px;
+            right: 0;
+
+            height: 72px;
+
+            background:
+                rgba(255,255,255,0.94);
+
+            backdrop-filter:
+                blur(14px);
+
+            border-bottom:
+                1px solid #e5e7eb;
+
+            z-index: 1500;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 0 30px;
+        }
+
+        .topbar-title {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .topbar-title strong {
+            color: #111827;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            padding: 6px 12px 6px 6px;
+
+            background: #f8fafc;
+
+            border:
+                1px solid #e5e7eb;
+
+            border-radius: 12px;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+
+            border-radius: 10px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #2563eb,
+                    #06b6d4
+                );
+
+            color: white;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 16px;
+        }
+
+        .user-info {
+            line-height: 1.2;
+        }
+
+        .user-info small {
+            display: block;
+            color: #94a3b8;
+            font-size: 9px;
+        }
+
+        .user-info strong {
+            font-size: 12px;
+            color: #1e293b;
+        }
+
+        .logout-btn {
+            border: none;
+
+            background:
+                #fee2e2;
+
+            color:
+                #dc2626;
+
+            padding:
+                10px 14px;
+
+            border-radius:
+                10px;
+
+            font-weight:
+                700;
+
+            font-size:
+                12px;
+
+            transition:
+                0.25s ease;
+        }
+
+        .logout-btn:hover {
+            background:
+                #dc2626;
+
+            color: white;
+
+            transform:
+                translateY(-2px);
+        }
+
+
+        /* ==================================================
+           CONTENT
+        ================================================== */
+
+        .content {
+            margin-left: 255px;
+
+            padding:
+                105px 30px 50px;
+
+            max-width: 1800px;
+        }
+
+
+        /* ==================================================
+           HERO
+        ================================================== */
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #0f172a 0%,
+                    #172554 45%,
+                    #1d4ed8 100%
+                );
+
+            border-radius: 22px;
+
+            padding: 32px;
+
+            margin-bottom: 25px;
+
+            color: white;
+
+            box-shadow:
+                0 15px 40px rgba(15,23,42,0.18);
+        }
+
+        .hero::before {
+            content: "";
+
+            position: absolute;
+
+            width: 260px;
+            height: 260px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(59,130,246,0.18);
+
+            right: -70px;
+            top: -100px;
+        }
+
+        .hero::after {
+            content: "";
+
+            position: absolute;
+
+            width: 180px;
+            height: 180px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(6,182,212,0.12);
+
+            right: 160px;
+            bottom: -110px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+
+            background:
+                rgba(255,255,255,0.12);
+
+            border:
+                1px solid rgba(255,255,255,0.15);
+
+            padding:
+                7px 12px;
+
+            border-radius: 30px;
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            letter-spacing: 0.5px;
+
+            margin-bottom: 15px;
+        }
+
+        .hero h1 {
+            font-size: 30px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -0.7px;
+        }
+
+        .hero p {
+            margin: 0;
+
+            color: #cbd5e1;
+
+            max-width: 750px;
+
+            line-height: 1.7;
+
+            font-size: 13px;
+        }
+
+        .hero-location {
+            margin-top: 20px;
+
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hero-location span {
+            background:
+                rgba(255,255,255,0.09);
+
+            border:
+                1px solid rgba(255,255,255,0.12);
+
+            padding:
+                8px 12px;
+
+            border-radius: 10px;
+
+            font-size: 11px;
+
+            color: #e2e8f0;
+        }
+
+
+        /* ==================================================
+           SECTION
+        ================================================== */
+
+        .section-title {
+            margin-top: 42px;
+            margin-bottom: 20px;
+        }
+
+        .section-title h3 {
+            margin: 0;
+
+            font-size: 21px;
+
+            font-weight: 800;
+
+            color: #111827;
+        }
+
+        .section-title p {
+            margin-top: 6px;
+            margin-bottom: 0;
+
+            font-size: 12px;
+
+            color: #64748b;
+        }
+
+
+        /* ==================================================
+           STAT CARD
+        ================================================== */
+
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+
+            border: none;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            color: white;
+
+            min-height: 145px;
+
+            box-shadow:
+                0 8px 25px rgba(15,23,42,0.10);
+
+            transition:
+                0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform:
+                translateY(-5px);
+
+            box-shadow:
+                0 15px 35px rgba(15,23,42,0.15);
+        }
+
+        .stat-card::after {
+            content: "";
+
+            position: absolute;
+
+            width: 120px;
+            height: 120px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(255,255,255,0.10);
+
+            right: -35px;
+            bottom: -45px;
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 12px;
+
+            background:
+                rgba(255,255,255,0.16);
+
+            margin-bottom: 15px;
+
+            font-size: 19px;
+        }
+
+        .stat-card h6 {
+            font-size: 10px;
+
+            letter-spacing: 0.7px;
+
+            margin-bottom: 8px;
+
+            opacity: 0.85;
+
+            font-weight: 700;
+
+            text-transform: uppercase;
+        }
+
+        .stat-card h2 {
+            font-size: 31px;
+
+            margin: 0;
+
+            font-weight: 800;
+        }
+
+        .stat-card p {
+            margin-top: 5px;
+
+            margin-bottom: 0;
+
+            opacity: 0.85;
+
+            font-size: 10px;
+        }
+
+        .card-blue {
+            background:
+                linear-gradient(
+                    135deg,
+                    #2563eb,
+                    #3b82f6
+                );
+        }
+
+        .card-green {
+            background:
+                linear-gradient(
+                    135deg,
+                    #059669,
+                    #10b981
+                );
+        }
+
+        .card-orange {
+            background:
+                linear-gradient(
+                    135deg,
+                    #ea580c,
+                    #f97316
+                );
+        }
+
+        .card-red {
+            background:
+                linear-gradient(
+                    135deg,
+                    #dc2626,
+                    #ef4444
+                );
+        }
+
+
+        /* ==================================================
+           CHART
+        ================================================== */
+
+        .chart-card {
+            background: white;
+
+            border:
+                1px solid #e8edf3;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            height: 100%;
+
+            box-shadow:
+                0 6px 22px rgba(15,23,42,0.05);
+
+            transition:
+                0.3s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow:
+                0 12px 30px rgba(15,23,42,0.09);
+
+            transform:
+                translateY(-2px);
+        }
+
+        .chart-card h4 {
+            font-size: 16px;
+
+            font-weight: 800;
+
+            margin-bottom: 5px;
+
+            color: #111827;
+        }
+
+        .chart-card p {
+            font-size: 11px;
+        }
+
+        .chart-box {
+            height: 310px;
+
+            position: relative;
+
+            margin-top: 15px;
+        }
+
+
+        /* ==================================================
+           MAP
+        ================================================== */
+
+        .map-card {
+            background: white;
+
+            border:
+                1px solid #e8edf3;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            margin-top: 22px;
+
+            box-shadow:
+                0 6px 22px rgba(15,23,42,0.05);
+        }
+
+        .map-header {
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            gap: 20px;
+
+            margin-bottom: 17px;
+        }
+
+        .map-title h4 {
+            margin: 0;
+
+            font-size: 17px;
+
+            font-weight: 800;
+        }
+
+        .map-title p {
+            margin:
+                5px 0 0;
+
+            font-size: 11px;
+
+            color: #64748b;
+        }
+
+
+        /* ==================================================
+           SEARCH
+        ================================================== */
+
+        .search-area {
+            display: flex;
+
+            gap: 8px;
+
+            align-items: end;
+
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            width: 300px;
+        }
+
+        .search-box label {
+            display: block;
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            color: #475569;
+
+            margin-bottom: 5px;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+        }
+
+        .search-input-wrapper i.search-icon {
+            position: absolute;
+
+            left: 12px;
+            top: 50%;
+
+            transform:
+                translateY(-50%);
+
+            color: #94a3b8;
+
+            font-size: 14px;
+
+            pointer-events: none;
+
+            z-index: 2;
+        }
+
+        .search-input {
+            width: 100%;
+
+            height: 40px;
+
+            padding:
+                8px 38px 8px 36px;
+
+            border:
+                1px solid #dbe2ea;
+
+            border-radius: 10px;
+
+            font-size: 12px;
+
+            outline: none;
+
+            transition:
+                0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color:
+                #2563eb;
+
+            box-shadow:
+                0 0 0 3px
+                rgba(37,99,235,0.10);
+        }
+
+        .clear-search {
+            position: absolute;
+
+            right: 8px;
+            top: 50%;
+
+            transform:
+                translateY(-50%);
+
+            width: 25px;
+            height: 25px;
+
+            border: none;
+
+            border-radius: 7px;
+
+            background:
+                #f1f5f9;
+
+            color:
+                #64748b;
+
+            display: none;
+
+            align-items: center;
+            justify-content: center;
+
+            cursor: pointer;
+
+            font-size: 12px;
+        }
+
+        .clear-search:hover {
+            background:
+                #fee2e2;
+
+            color:
+                #dc2626;
+        }
+
+        .search-info {
+            margin-top: 10px;
+
+            padding:
+                8px 12px;
+
+            background:
+                #f8fafc;
+
+            border:
+                1px solid #eef2f7;
+
+            border-radius:
+                8px;
+
+            color:
+                #64748b;
+
+            font-size:
+                10px;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 6px;
+        }
+
+
+        /* ==================================================
+           FILTER
+        ================================================== */
+
+        .filter-box {
+            min-width: 230px;
+        }
+
+        .filter-box label {
+            font-size: 10px;
+
+            font-weight: 700;
+
+            color: #475569;
+
+            margin-bottom: 5px;
+        }
+
+        .filter-box select {
+            border:
+                1px solid #dbe2ea;
+
+            border-radius: 10px;
+
+            font-size: 12px;
+
+            padding:
+                9px 12px;
+
+            box-shadow: none;
+        }
+
+        .filter-box select:focus {
+            border-color:
+                #2563eb;
+
+            box-shadow:
+                0 0 0 3px
+                rgba(37,99,235,0.10);
+        }
+
+
+        /* ==================================================
+           MAP
+        ================================================== */
+
+        #mapUMKM,
+        #mapDestinasi {
+            width: 100%;
+
+            height: 580px;
+
+            border-radius: 14px;
+
+            overflow: hidden;
+        }
+
+
+        /* ==================================================
+           TABLE
+        ================================================== */
+
+        .table-card {
+            background: white;
+
+            border:
+                1px solid #e8edf3;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            margin-top: 22px;
+
+            box-shadow:
+                0 6px 22px rgba(15,23,42,0.05);
+        }
+
+        .table-card h4 {
+            font-size: 17px;
+
+            font-weight: 800;
+
+            margin-bottom: 5px;
+        }
+
+        .table-card > p {
+            font-size: 11px;
+        }
+
+        .table-responsive {
+            max-height: 420px;
+
+            overflow-y: auto;
+
+            border-radius: 10px;
+        }
+
+        .table {
+            margin-bottom: 0;
+
+            font-size: 12px;
+
+            vertical-align: middle;
+        }
+
+        .table thead {
+            position: sticky;
+
+            top: 0;
+
+            z-index: 5;
+        }
+
+        .table thead th {
+            background:
+                #0f172a;
+
+            color: white;
+
+            border: none;
+
+            padding: 13px;
+
+            font-size: 10px;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.4px;
+        }
+
+        .table tbody td {
+            padding: 12px;
+
+            border-color:
+                #eef2f7;
+        }
+
+        .table tbody tr {
+            transition:
+                0.2s ease;
+        }
+
+        .table tbody tr:hover {
+            background:
+                #eff6ff;
+        }
+
+
+        /* ==================================================
+           SUMMARY
+        ================================================== */
+
+        .summary-item {
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            padding: 13px 0;
+
+            border-bottom:
+                1px solid #eef2f7;
+
+            font-size: 12px;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            color: #64748b;
+        }
+
+        .summary-value {
+            font-weight: 800;
+
+            color: #2563eb;
+        }
+
+
+        /* ==================================================
+           BADGE
+        ================================================== */
+
+        .section-badge {
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 6px;
+
+            padding:
+                6px 10px;
+
+            border-radius: 20px;
+
+            background:
+                #eff6ff;
+
+            color:
+                #2563eb;
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            margin-bottom: 8px;
+        }
+
+
+        /* ==================================================
+           LEAFLET
+        ================================================== */
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px;
+        }
+
+        .leaflet-popup-content {
+            font-family:
+                'Inter',
+                Arial,
+                sans-serif;
+
+            font-size: 12px;
+
+            line-height: 1.6;
+        }
+
+
+        /* ==================================================
+           FOOTER
+        ================================================== */
+
+        .footer {
+            text-align: center;
+
+            padding:
+                35px 0 10px;
+
+            color: #94a3b8;
+
+            font-size: 10px;
+        }
+
+
+        /* ==================================================
+           RESPONSIVE
+        ================================================== */
+
+        @media (max-width: 1200px) {
+
+            .search-box {
+                width: 260px;
+            }
+
+        }
+
+
+        @media (max-width: 992px) {
+
+            .sidebar {
+                width: 220px;
+            }
+
+            .topbar {
+                left: 220px;
+            }
+
+            .content {
+                margin-left: 220px;
+
+                padding-left: 20px;
+
+                padding-right: 20px;
+            }
+
+            .search-area {
+                width: 100%;
+            }
+
+            .search-box {
+                flex: 1;
+            }
+
+            .filter-box {
+                flex: 1;
+            }
+
+        }
+
+
+        @media (max-width: 768px) {
+
+            .sidebar {
+                position: relative;
+
+                width: 100%;
+
+                height: auto;
+            }
+
+            .topbar {
+                position: relative;
+
+                left: 0;
+
+                height: auto;
+
+                padding: 15px;
+            }
+
+            .topbar-title {
+                display: none;
+            }
+
+            .content {
+                margin-left: 0;
+
+                padding:
+                    25px 15px;
+            }
+
+            .hero h1 {
+                font-size: 23px;
+            }
+
+            .map-header {
+                flex-direction: column;
+
+                align-items: stretch;
+            }
+
+            .search-area {
+                flex-direction: column;
+
+                align-items: stretch;
+            }
+
+            .search-box,
+            .filter-box {
+                width: 100%;
+            }
+
+            #mapUMKM,
+            #mapDestinasi {
+                height: 450px;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- ==================================================
+     SIDEBAR
+================================================== -->
+
+<div class="sidebar">
+
+
+    <div class="brand">
+
+        <div class="brand-icon">
+
+            <i class="bi bi-globe-americas"></i>
+
+        </div>
+
+        <div class="brand-text">
+
+            <h3>WebGIS</h3>
+
+            <span>
+                Geographic Information System
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <div class="sidebar-title">
+        Menu Utama
+    </div>
+
+
+    <div class="sidebar-menu">
+
+        <a href="#dashboard"
+           class="menu-link active">
+
+            <i class="bi bi-grid-1x2-fill"></i>
+
+            <span>Dashboard</span>
+
+        </a>
+
+
+        <a href="#umkm"
+           class="menu-link">
+
+            <i class="bi bi-cup-hot-fill"></i>
+
+            <span>UMKM Coffee Shop</span>
+
+        </a>
+
+
+        <a href="#petaUMKMSection"
+           class="menu-link">
+
+            <i class="bi bi-geo-alt-fill"></i>
+
+            <span>Peta UMKM</span>
+
+        </a>
+
+
+        <a href="#dataUMKMSection"
+           class="menu-link">
+
+            <i class="bi bi-table"></i>
+
+            <span>Data UMKM</span>
+
+        </a>
+
+
+        <a href="#destinasi"
+           class="menu-link">
+
+            <i class="bi bi-signpost-split-fill"></i>
+
+            <span>Destinasi Wisata</span>
+
+        </a>
+
+
+        <a href="#petaDestinasiSection"
+           class="menu-link">
+
+            <i class="bi bi-map-fill"></i>
+
+            <span>Peta Pulau Jawa</span>
+
+        </a>
+
+
+        <a href="#dataDestinasiSection"
+           class="menu-link">
+
+            <i class="bi bi-database-fill"></i>
+
+            <span>Data Destinasi</span>
+
+        </a>
+
+
+        <a href="#statistik"
+           class="menu-link">
+
+            <i class="bi bi-bar-chart-fill"></i>
+
+            <span>Statistik</span>
+
+        </a>
+
+    </div>
+
+
+    <div class="sidebar-footer">
+
+        <div class="sidebar-footer-text">
+
+            Sistem Informasi Geografis
+
+            <br>
+
+            Kota Depok & Pulau Jawa
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- ==================================================
+     TOPBAR
+================================================== -->
+
+<div class="topbar">
+
+    <div class="topbar-title">
+
+        <i class="bi bi-house-door"></i>
+
+        &nbsp; Dashboard /
+
+        <strong>WebGIS</strong>
+
+    </div>
+
+
+    <div class="topbar-right">
+
+
+        <div class="user-profile">
+
+            <div class="user-avatar">
+
+                <i class="bi bi-person-fill"></i>
+
+            </div>
+
+            <div class="user-info">
+
+                <small>
+                    Login sebagai
+                </small>
+
+                <strong>
+                    {{ request.user.username }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <form
+            action="{% url 'logout' %}"
+            method="post"
+            class="m-0"
+        >
+
+            {% csrf_token %}
+
+            <button
+                type="submit"
+                class="logout-btn"
+            >
+
+                <i class="bi bi-box-arrow-right"></i>
+
+                Logout
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+
+<!-- ==================================================
+     CONTENT
+================================================== -->
+
+<div class="content">
+
+
+    <!-- ==================================================
+         HERO
+    ================================================== -->
+
+    <div
+        class="hero"
+        id="dashboard"
+    >
+
+        <div class="hero-content">
+
+            <div class="hero-badge">
+
+                <i class="bi bi-broadcast"></i>
+
+                SISTEM INFORMASI GEOGRAFIS
+
+            </div>
+
+
+            <h1>
+                Dashboard WebGIS
+            </h1>
+
+
+            <p>
+
+                Sistem Informasi Geografis untuk
+                memvisualisasikan persebaran
+                UMKM Coffee Shop di Kota Depok
+                dan destinasi wisata di Pulau Jawa
+                melalui peta interaktif, statistik,
+                diagram, dan data geografis.
+
+            </p>
+
+
+            <div class="hero-location">
+
+                <span>
+
+                    <i class="bi bi-cup-hot"></i>
+
+                    Coffee Shop Kota Depok
+
+                </span>
+
+
+                <span>
+
+                    <i class="bi bi-map"></i>
+
+                    Destinasi Pulau Jawa
+
+                </span>
+
+
+                <span>
+
+                    <i class="bi bi-database"></i>
+
+                    Data Terintegrasi
+
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         STATISTIK UTAMA
+    ================================================== -->
+
+    <div class="section-title">
+
+        <div class="section-badge">
+
+            <i class="bi bi-speedometer2"></i>
+
+            RINGKASAN DATA
+
+        </div>
+
+        <h3>
+            Overview WebGIS
+        </h3>
+
+        <p>
+            Ringkasan informasi geografis yang tersedia
+            pada sistem.
+        </p>
+
+    </div>
+
+
+    <div class="row g-3">
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-blue">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-cup-hot-fill"></i>
+
+                </div>
+
+                <h6>
+                    Coffee Shop
+                </h6>
+
+                <h2 id="dashboardTotalUMKM">
+                    0
+                </h2>
+
+                <p>
+                    Total UMKM Coffee Shop
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-green">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-buildings-fill"></i>
+
+                </div>
+
+                <h6>
+                    Kecamatan
+                </h6>
+
+                <h2 id="dashboardKecamatan">
+                    0
+                </h2>
+
+                <p>
+                    Kecamatan di Kota Depok
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-orange">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-signpost-split-fill"></i>
+
+                </div>
+
+                <h6>
+                    Destinasi Wisata
+                </h6>
+
+                <h2 id="dashboardDestinasi">
+                    0
+                </h2>
+
+                <p>
+                    Destinasi Wisata Pulau Jawa
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-red">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-map-fill"></i>
+
+                </div>
+
+                <h6>
+                    Provinsi
+                </h6>
+
+                <h2 id="dashboardProvinsi">
+                    0
+                </h2>
+
+                <p>
+                    Provinsi di Pulau Jawa
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         DIAGRAM
+    ================================================== -->
+
+    <div class="section-title">
+
+        <div class="section-badge">
+
+            <i class="bi bi-bar-chart-line-fill"></i>
+
+            ANALISIS DATA
+
+        </div>
+
+        <h3>
+            Visualisasi Statistik
+        </h3>
+
+        <p>
+            Analisis persebaran data dalam bentuk grafik
+            interaktif.
+        </p>
+
+    </div>
+
+
+    <div class="row g-3">
+
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h4>
+
+                    <i class="bi bi-bar-chart-fill text-primary"></i>
+
+                    Coffee Shop per Kecamatan
+
+                </h4>
+
+                <p class="text-muted">
+
+                    Jumlah Coffee Shop berdasarkan
+                    kecamatan di Kota Depok.
+
+                </p>
+
+                <div class="chart-box">
+
+                    <canvas id="chartUMKM"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h4>
+
+                    <i class="bi bi-bar-chart-fill text-success"></i>
+
+                    Destinasi per Provinsi
+
+                </h4>
+
+                <p class="text-muted">
+
+                    Jumlah destinasi berdasarkan
+                    provinsi di Pulau Jawa.
+
+                </p>
+
+                <div class="chart-box">
+
+                    <canvas id="chartProvinsi"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="row g-3 mt-1">
+
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h4>
+
+                    <i class="bi bi-star-fill text-warning"></i>
+
+                    Rating Coffee Shop
+
+                </h4>
+
+                <p class="text-muted">
+
+                    Distribusi rating Coffee Shop.
+
+                </p>
+
+                <div class="chart-box">
+
+                    <canvas id="chartRating"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h4>
+
+                    <i class="bi bi-pie-chart-fill text-danger"></i>
+
+                    Kategori Destinasi Wisata
+
+                </h4>
+
+                <p class="text-muted">
+
+                    Distribusi kategori destinasi
+                    wisata Pulau Jawa.
+
+                </p>
+
+                <div class="chart-box">
+
+                    <canvas id="chartKategori"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         UMKM
+    ================================================== -->
+
+    <div
+        class="section-title"
+        id="umkm"
+    >
+
+        <div class="section-badge">
+
+            <i class="bi bi-cup-hot-fill"></i>
+
+            DATA UMKM
+
+        </div>
+
+        <h3>
+            UMKM Coffee Shop Kota Depok
+        </h3>
+
+        <p>
+
+            Informasi persebaran Coffee Shop
+            berdasarkan wilayah kecamatan.
+
+        </p>
+
+    </div>
+
+
+
+    <!-- STATISTIK UMKM -->
+
+    <div class="row g-3">
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-blue">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-shop"></i>
+
+                </div>
+
+                <h6>
+                    Total UMKM
+                </h6>
+
+                <h2 id="totalUMKM">
+                    0
+                </h2>
+
+                <p>
+                    Coffee Shop terdaftar
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-green">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-geo"></i>
+
+                </div>
+
+                <h6>
+                    Kecamatan
+                </h6>
+
+                <h2 id="totalKecamatan">
+                    0
+                </h2>
+
+                <p>
+                    Wilayah persebaran
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-orange">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-star-fill"></i>
+
+                </div>
+
+                <h6>
+                    Rating Rata-rata
+                </h6>
+
+                <h2 id="ratingRata">
+                    0
+                </h2>
+
+                <p>
+                    Rating Coffee Shop
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-red">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-cart-check-fill"></i>
+
+                </div>
+
+                <h6>
+                    Order Online
+                </h6>
+
+                <h2 id="orderOnline">
+                    0
+                </h2>
+
+                <p>
+                    Coffee Shop tersedia
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         PETA UMKM
+    ================================================== -->
+
+    <div
+        class="map-card"
+        id="petaUMKMSection"
+    >
+
+        <div class="map-header">
+
+
+            <div class="map-title">
+
+                <h4>
+
+                    <i class="bi bi-geo-alt-fill text-primary"></i>
+
+                    Peta Persebaran Coffee Shop
+
+                </h4>
+
+                <p>
+
+                    Cari Coffee Shop atau gunakan
+                    filter kecamatan untuk melihat
+                    persebarannya.
+
+                </p>
+
+            </div>
+
+
+            <!-- SEARCH + FILTER -->
+
+            <div class="search-area">
+
+
+                <div class="search-box">
+
+                    <label>
+
+                        <i class="bi bi-search"></i>
+
+                        CARI COFFEE SHOP
+
+                    </label>
+
+
+                    <div class="search-input-wrapper">
+
+                        <i
+                            class="bi bi-search search-icon"
+                        ></i>
+
+
+                        <input
+                            type="text"
+                            id="searchUMKM"
+                            class="search-input"
+                            placeholder="Cari nama, kecamatan, kategori..."
+                        >
+
+
+                        <button
+                            type="button"
+                            id="clearSearchUMKM"
+                            class="clear-search"
+                            title="Hapus pencarian"
+                        >
+
+                            <i class="bi bi-x-lg"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <div class="filter-box">
+
+                    <label for="filterKecamatan">
+
+                        <i class="bi bi-funnel-fill"></i>
+
+                        FILTER KECAMATAN
+
+                    </label>
+
+
+                    <select
+                        id="filterKecamatan"
+                        class="form-select"
+                    >
+
+                        <option value="SEMUA">
+                            Semua Kecamatan
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+
+        <div
+            id="searchInfoUMKM"
+            class="search-info"
+        >
+
+            <i class="bi bi-info-circle"></i>
+
+            Menampilkan seluruh Coffee Shop
+
+        </div>
+
+
+        <div id="mapUMKM"></div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         TABEL UMKM
+    ================================================== -->
+
+    <div
+        class="table-card"
+        id="dataUMKMSection"
+    >
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+
+            <div>
+
+                <h4>
+
+                    <i class="bi bi-table text-primary"></i>
+
+                    Data Coffee Shop
+
+                </h4>
+
+                <p class="text-muted mb-0">
+
+                    Daftar Coffee Shop berdasarkan
+                    hasil pencarian dan filter.
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover">
+
+                <thead>
+
+                    <tr>
+
+                        <th>No</th>
+
+                        <th>Nama UMKM</th>
+
+                        <th>Kecamatan</th>
+
+                        <th>Rating</th>
+
+                        <th>Review</th>
+
+                        <th>Order Online</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody id="tabelUMKM"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         DESTINASI
+    ================================================== -->
+
+    <div
+        class="section-title"
+        id="destinasi"
+    >
+
+        <div class="section-badge">
+
+            <i class="bi bi-signpost-split-fill"></i>
+
+            DATA WISATA
+
+        </div>
+
+        <h3>
+            Destinasi Wisata Pulau Jawa
+        </h3>
+
+        <p>
+
+            Informasi persebaran destinasi wisata
+            berdasarkan provinsi dan kabupaten/kota.
+
+        </p>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         STATISTIK DESTINASI
+    ================================================== -->
+
+    <div class="row g-3">
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-blue">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-pin-map-fill"></i>
+
+                </div>
+
+                <h6>
+                    Total Destinasi
+                </h6>
+
+                <h2 id="totalDestinasi">
+                    0
+                </h2>
+
+                <p>
+                    Destinasi wisata
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-green">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-map-fill"></i>
+
+                </div>
+
+                <h6>
+                    Jumlah Provinsi
+                </h6>
+
+                <h2 id="totalProvinsi">
+                    0
+                </h2>
+
+                <p>
+                    Provinsi di Pulau Jawa
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-orange">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-buildings-fill"></i>
+
+                </div>
+
+                <h6>
+                    Kabupaten/Kota
+                </h6>
+
+                <h2 id="totalKabupaten">
+                    0
+                </h2>
+
+                <p>
+                    Wilayah destinasi
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-xl-3 col-md-6">
+
+            <div class="stat-card card-red">
+
+                <div class="stat-icon">
+
+                    <i class="bi bi-tags-fill"></i>
+
+                </div>
+
+                <h6>
+                    Kategori Wisata
+                </h6>
+
+                <h2 id="totalKategori">
+                    0
+                </h2>
+
+                <p>
+                    Jenis destinasi
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         PETA DESTINASI
+    ================================================== -->
+
+    <div
+        class="map-card"
+        id="petaDestinasiSection"
+    >
+
+        <div class="map-header">
+
+
+            <div class="map-title">
+
+                <h4>
+
+                    <i class="bi bi-map-fill text-success"></i>
+
+                    Peta Destinasi Wisata Pulau Jawa
+
+                </h4>
+
+                <p>
+
+                    Cari destinasi atau gunakan
+                    filter provinsi untuk melihat
+                    persebarannya.
+
+                </p>
+
+            </div>
+
+
+            <!-- SEARCH + FILTER -->
+
+            <div class="search-area">
+
+
+                <div class="search-box">
+
+                    <label>
+
+                        <i class="bi bi-search"></i>
+
+                        CARI DESTINASI
+
+                    </label>
+
+
+                    <div class="search-input-wrapper">
+
+                        <i
+                            class="bi bi-search search-icon"
+                        ></i>
+
+
+                        <input
+                            type="text"
+                            id="searchDestinasi"
+                            class="search-input"
+                            placeholder="Cari nama, provinsi, kategori..."
+                        >
+
+
+                        <button
+                            type="button"
+                            id="clearSearchDestinasi"
+                            class="clear-search"
+                            title="Hapus pencarian"
+                        >
+
+                            <i class="bi bi-x-lg"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <div class="filter-box">
+
+                    <label for="filterProvinsi">
+
+                        <i class="bi bi-funnel-fill"></i>
+
+                        FILTER PROVINSI
+
+                    </label>
+
+
+                    <select
+                        id="filterProvinsi"
+                        class="form-select"
+                    >
+
+                        <option value="SEMUA">
+                            Semua Provinsi
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+
+        <div
+            id="searchInfoDestinasi"
+            class="search-info"
+        >
+
+            <i class="bi bi-info-circle"></i>
+
+            Menampilkan seluruh destinasi wisata
+
+        </div>
+
+
+        <div id="mapDestinasi"></div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         TABEL DESTINASI
+    ================================================== -->
+
+    <div
+        class="table-card"
+        id="dataDestinasiSection"
+    >
+
+        <h4>
+
+            <i class="bi bi-database-fill text-success"></i>
+
+            Data Destinasi Wisata
+
+        </h4>
+
+        <p class="text-muted">
+
+            Daftar destinasi wisata berdasarkan
+            hasil pencarian dan filter.
+
+        </p>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover">
+
+                <thead>
+
+                    <tr>
+
+                        <th>No</th>
+
+                        <th>Nama Destinasi</th>
+
+                        <th>Provinsi</th>
+
+                        <th>Kabupaten/Kota</th>
+
+                        <th>Kategori</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody id="tabelDestinasi"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         STATISTIK AKHIR
+    ================================================== -->
+
+    <div
+        class="section-title"
+        id="statistik"
+    >
+
+        <div class="section-badge">
+
+            <i class="bi bi-graph-up-arrow"></i>
+
+            STATISTIK
+
+        </div>
+
+        <h3>
+            Statistik Keseluruhan WebGIS
+        </h3>
+
+        <p>
+
+            Ringkasan keseluruhan data yang
+            tersedia pada sistem.
+
+        </p>
+
+    </div>
+
+
+
+    <div class="row g-3">
+
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h4>
+
+                    <i class="bi bi-cup-hot-fill text-primary"></i>
+
+                    Statistik UMKM
+
+                </h4>
+
+                <hr>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Total UMKM
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statTotalUMKM"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Kecamatan
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statTotalKecamatan"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Rating Rata-rata
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statRating"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Bisa Order Online
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statOrderOnline"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h4>
+
+                    <i class="bi bi-map-fill text-success"></i>
+
+                    Statistik Destinasi
+
+                </h4>
+
+                <hr>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Total Destinasi
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statTotalDestinasi"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Provinsi
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statTotalProvinsi"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Kabupaten/Kota
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statTotalKabupaten"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div class="summary-item">
+
+                    <span class="summary-label">
+                        Kategori
+                    </span>
+
+                    <span
+                        class="summary-value"
+                        id="statTotalKategori"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ==================================================
+         FOOTER
+    ================================================== -->
+
+    <div class="footer">
+
+        <i class="bi bi-globe2"></i>
+
+        WebGIS Persebaran UMKM Coffee Shop Kota Depok
+        & Destinasi Wisata Pulau Jawa
+
+        <br>
+
+        Sistem Informasi Geografis • Django • PostgreSQL • Leaflet.js
+
+    </div>
+
+</div>
+
+
+
+<!-- ==================================================
+     LEAFLET
+================================================== -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+
+<script>
+
+/* =====================================================
+   VARIABEL GLOBAL
+===================================================== */
+
+let semuaData = [];
+
+let semuaDestinasi = [];
+
+let chartUMKM = null;
+
+let chartProvinsi = null;
+
+let chartRating = null;
+
+let chartKategori = null;
+
+
+
+/* =====================================================
+   PETA UMKM
+===================================================== */
+
+const mapUMKM =
+    L.map('mapUMKM').setView(
+        [-6.4025, 106.7942],
+        12
+    );
+
+
+L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+    }
+).addTo(mapUMKM);
+
+
+let markerLayer =
+    L.layerGroup().addTo(mapUMKM);
+
+
+
+/* =====================================================
+   DATA UMKM
+===================================================== */
+
+fetch('/data-umkm/')
+
+.then(response => {
+
+    if (!response.ok) {
+
+        throw new Error(
+            'Gagal mengambil data UMKM'
+        );
+
+    }
+
+    return response.json();
+
+})
+
+.then(data => {
+
+    semuaData = data;
+
+    console.log(
+        'Jumlah UMKM:',
+        data.length
+    );
+
+    isiFilterKecamatan(data);
+
+    tampilkanDataUMKM(data);
+
+    buatDiagramUMKM(data);
+
+    buatDiagramRating(data);
+
+})
+
+.catch(error => {
+
+    console.error(
+        'Gagal mengambil data UMKM:',
+        error
+    );
+
+});
+
+
+
+/* =====================================================
+   FILTER KECAMATAN
+===================================================== */
+
+function isiFilterKecamatan(data) {
+
+    const filter =
+        document.getElementById(
+            'filterKecamatan'
+        );
+
+
+    const daftar = new Set();
+
+
+    data.forEach(umkm => {
+
+        if (umkm.kecamatan__name) {
+
+            daftar.add(
+                umkm.kecamatan__name
+            );
+
+        }
+
+    });
+
+
+    Array.from(daftar)
+        .sort()
+        .forEach(kecamatan => {
+
+            const option =
+                document.createElement(
+                    'option'
+                );
+
+            option.value =
+                kecamatan;
+
+            option.textContent =
+                kecamatan;
+
+            filter.appendChild(
+                option
+            );
+
+        });
+
+
+    filter.addEventListener(
+        'change',
+        jalankanFilterUMKM
+    );
+
+}
+
+
+
+/* =====================================================
+   SEARCH UMKM
+===================================================== */
+
+document.getElementById(
+    'searchUMKM'
+).addEventListener(
+    'input',
+    jalankanFilterUMKM
+);
+
+
+document.getElementById(
+    'clearSearchUMKM'
+).addEventListener(
+    'click',
+    function() {
+
+        document.getElementById(
+            'searchUMKM'
+        ).value = '';
+
+        document.getElementById(
+            'filterKecamatan'
+        ).value = 'SEMUA';
+
+        this.style.display = 'none';
+
+        jalankanFilterUMKM();
+
+    }
+);
+
+
+
+/* =====================================================
+   FILTER + SEARCH UMKM
+===================================================== */
+
+function jalankanFilterUMKM() {
+
+    const keyword =
+        document.getElementById(
+            'searchUMKM'
+        ).value
+            .toLowerCase()
+            .trim();
+
+
+    const kecamatan =
+        document.getElementById(
+            'filterKecamatan'
+        ).value;
+
+
+    document.getElementById(
+        'clearSearchUMKM'
+    ).style.display =
+        keyword ? 'flex' : 'none';
+
+
+    let hasil =
+        semuaData;
+
+
+    /* FILTER KECAMATAN */
+
+    if (kecamatan !== 'SEMUA') {
+
+        hasil =
+            hasil.filter(
+                umkm =>
+                    umkm.kecamatan__name ===
+                    kecamatan
+            );
+
+    }
+
+
+    /* SEARCH */
+
+    if (keyword !== '') {
+
+        hasil =
+            hasil.filter(umkm => {
+
+                const nama =
+                    (
+                        umkm.nama || ''
+                    )
+                    .toLowerCase();
+
+
+                const kec =
+                    (
+                        umkm.kecamatan__name || ''
+                    )
+                    .toLowerCase();
+
+
+                const kategori =
+                    (
+                        umkm.kategori_umkm__nama || ''
+                    )
+                    .toLowerCase();
+
+
+                const jalan =
+                    (
+                        umkm.lokasi_jalan || ''
+                    )
+                    .toLowerCase();
+
+
+                return (
+                    nama.includes(keyword) ||
+                    kec.includes(keyword) ||
+                    kategori.includes(keyword) ||
+                    jalan.includes(keyword)
+                );
+
+            });
+
+    }
+
+
+    tampilkanDataUMKM(
+        hasil
+    );
+
+
+    document.getElementById(
+        'searchInfoUMKM'
+    ).innerHTML = `
+
+        <i class="bi bi-info-circle"></i>
+
+        Menampilkan
+        <strong>${hasil.length}</strong>
+        dari
+        <strong>${semuaData.length}</strong>
+        Coffee Shop
+
+    `;
+
+}
+
+
+
+/* =====================================================
+   TAMPILKAN DATA UMKM
+===================================================== */
+
+function tampilkanDataUMKM(data) {
+
+    markerLayer.clearLayers();
+
+
+    document.getElementById(
+        'totalUMKM'
+    ).innerText =
+        data.length;
+
+
+    document.getElementById(
+        'dashboardTotalUMKM'
+    ).innerText =
+        semuaData.length;
+
+
+
+    /* KECAMATAN */
+
+    const kecamatan =
+        new Set();
+
+
+    data.forEach(umkm => {
+
+        if (umkm.kecamatan__name) {
+
+            kecamatan.add(
+                umkm.kecamatan__name
+            );
+
+        }
+
+    });
+
+
+    document.getElementById(
+        'totalKecamatan'
+    ).innerText =
+        kecamatan.size;
+
+
+    document.getElementById(
+        'dashboardKecamatan'
+    ).innerText =
+
+        new Set(
+            semuaData
+                .map(
+                    item =>
+                        item.kecamatan__name
+                )
+                .filter(Boolean)
+        ).size;
+
+
+
+    /* RATING */
+
+    let totalRating = 0;
+
+
+    data.forEach(umkm => {
+
+        totalRating +=
+            parseFloat(
+                umkm.rating
+            ) || 0;
+
+    });
+
+
+    let rataRating = 0;
+
+
+    if (data.length > 0) {
+
+        rataRating =
+            totalRating /
+            data.length;
+
+    }
+
+
+    document.getElementById(
+        'ratingRata'
+    ).innerText =
+        rataRating.toFixed(1);
+
+
+
+    /* ORDER ONLINE */
+
+    let jumlahOnline = 0;
+
+
+    data.forEach(umkm => {
+
+        if (
+            umkm.bisa_order_online &&
+            umkm.bisa_order_online
+                .toLowerCase()
+                .includes('ya')
+        ) {
+
+            jumlahOnline++;
+
+        }
+
+    });
+
+
+    document.getElementById(
+        'orderOnline'
+    ).innerText =
+        jumlahOnline;
+
+
+
+    /* MARKER */
+
+    data.forEach(umkm => {
+
+        const latitude =
+            parseFloat(
+                umkm.latitude
+            );
+
+
+        const longitude =
+            parseFloat(
+                umkm.longitude
+            );
+
+
+        if (
+            isNaN(latitude) ||
+            isNaN(longitude) ||
+            latitude === 0 ||
+            longitude === 0
+        ) {
+
+            return;
+
+        }
+
+
+        const marker =
+            L.marker([
+                latitude,
+                longitude
+            ]);
+
+
+        marker.bindPopup(`
+
+            <div style="min-width:230px">
+
+                <h5 style="
+                    font-weight:800;
+                    margin-bottom:8px;
+                ">
+
+                    ☕ ${umkm.nama}
+
+                </h5>
+
+                <hr>
+
+                <b>Kecamatan:</b>
+                ${umkm.kecamatan__name || '-'}
+
+                <br><br>
+
+                <b>Rating:</b>
+                ⭐ ${umkm.rating || '-'}
+
+                <br>
+
+                <b>Jumlah Review:</b>
+                ${umkm.jml_review || 0}
+
+                <br>
+
+                <b>Kategori Harga:</b>
+                ${umkm.kategori_harga || '-'}
+
+                <br>
+
+                <b>Lokasi Jalan:</b>
+                ${umkm.lokasi_jalan || '-'}
+
+                <br>
+
+                <b>Order Online:</b>
+                ${umkm.bisa_order_online || '-'}
+
+            </div>
+
+        `);
+
+
+        markerLayer.addLayer(
+            marker
+        );
+
+    });
+
+
+
+    /* TABEL */
+
+    const tabel =
+        document.getElementById(
+            'tabelUMKM'
+        );
+
+
+    tabel.innerHTML = '';
+
+
+    if (data.length === 0) {
+
+        tabel.innerHTML = `
+
+            <tr>
+
+                <td
+                    colspan="6"
+                    class="text-center text-muted py-4"
+                >
+
+                    <i class="bi bi-search fs-4"></i>
+
+                    <br>
+
+                    Data Coffee Shop tidak ditemukan.
+
+                </td>
+
+            </tr>
+
+        `;
+
+    }
+
+
+    data.forEach(
+        (umkm, index) => {
+
+            const row =
+                document.createElement(
+                    'tr'
+                );
+
+
+            row.innerHTML = `
+
+                <td>
+                    <strong>
+                        ${index + 1}
+                    </strong>
+                </td>
+
+                <td>
+                    <strong>
+                        ${umkm.nama || '-'}
+                    </strong>
+                </td>
+
+                <td>
+                    ${umkm.kecamatan__name || '-'}
+                </td>
+
+                <td>
+                    ⭐ ${umkm.rating || '-'}
+                </td>
+
+                <td>
+                    ${umkm.jml_review || 0}
+                </td>
+
+                <td>
+                    ${umkm.bisa_order_online || '-'}
+                </td>
+
+            `;
+
+
+            tabel.appendChild(
+                row
+            );
+
+        }
+    );
+
+
+
+    /* STATISTIK */
+
+    document.getElementById(
+        'statTotalUMKM'
+    ).innerText =
+        semuaData.length;
+
+
+    document.getElementById(
+        'statTotalKecamatan'
+    ).innerText =
+
+        new Set(
+            semuaData
+                .map(
+                    item =>
+                        item.kecamatan__name
+                )
+                .filter(Boolean)
+        ).size;
+
+
+    document.getElementById(
+        'statRating'
+    ).innerText =
+        semuaData.length
+            ? (
+                semuaData.reduce(
+                    (total, item) =>
+                        total +
+                        (
+                            parseFloat(
+                                item.rating
+                            ) || 0
+                        ),
+                    0
+                ) /
+                semuaData.length
+            ).toFixed(1)
+            : '0';
+
+
+    document.getElementById(
+        'statOrderOnline'
+    ).innerText =
+
+        semuaData.filter(
+            item =>
+                item.bisa_order_online &&
+                item.bisa_order_online
+                    .toLowerCase()
+                    .includes('ya')
+        ).length;
+
+}
+
+
+
+/* =====================================================
+   DIAGRAM UMKM
+===================================================== */
+
+function buatDiagramUMKM(data) {
+
+    const jumlah = {};
+
+
+    data.forEach(umkm => {
+
+        const kecamatan =
+            umkm.kecamatan__name ||
+            'Tidak diketahui';
+
+
+        if (!jumlah[kecamatan]) {
+
+            jumlah[kecamatan] = 0;
+
+        }
+
+
+        jumlah[kecamatan]++;
+
+    });
+
+
+    const labels =
+        Object.keys(
+            jumlah
+        ).sort();
+
+
+    const values =
+        labels.map(
+            item =>
+                jumlah[item]
+        );
+
+
+    chartUMKM =
+        new Chart(
+
+            document.getElementById(
+                'chartUMKM'
+            ),
+
+            {
+
+                type: 'bar',
+
+                data: {
+
+                    labels: labels,
+
+                    datasets: [{
+
+                        label:
+                            'Jumlah Coffee Shop',
+
+                        data: values,
+
+                        borderRadius: 7,
+
+                        borderSkipped: false
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        }
+
+                    },
+
+                    scales: {
+
+                        y: {
+                            beginAtZero: true
+                        }
+
+                    }
+
+                }
+
+            }
+
+        );
+
+}
+
+
+
+/* =====================================================
+   DIAGRAM RATING
+===================================================== */
+
+function buatDiagramRating(data) {
+
+    const jumlah = {
+
+        '4.5 - 5.0': 0,
+
+        '4.0 - 4.4': 0,
+
+        '3.5 - 3.9': 0,
+
+        '< 3.5': 0
+
+    };
+
+
+    data.forEach(umkm => {
+
+        const rating =
+            parseFloat(
+                umkm.rating
+            ) || 0;
+
+
+        if (rating >= 4.5) {
+
+            jumlah['4.5 - 5.0']++;
+
+        }
+
+        else if (rating >= 4.0) {
+
+            jumlah['4.0 - 4.4']++;
+
+        }
+
+        else if (rating >= 3.5) {
+
+            jumlah['3.5 - 3.9']++;
+
+        }
+
+        else {
+
+            jumlah['< 3.5']++;
+
+        }
+
+    });
+
+
+    chartRating =
+        new Chart(
+
+            document.getElementById(
+                'chartRating'
+            ),
+
+            {
+
+                type: 'bar',
+
+                data: {
+
+                    labels:
+                        Object.keys(
+                            jumlah
+                        ),
+
+                    datasets: [{
+
+                        label:
+                            'Jumlah Coffee Shop',
+
+                        data:
+                            Object.values(
+                                jumlah
+                            ),
+
+                        borderRadius: 7,
+
+                        borderSkipped: false
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false
+
+                }
+
+            }
+
+        );
+
+}
+
+
+
+/* =====================================================
+   PETA DESTINASI
+===================================================== */
+
+const mapDestinasi =
+    L.map(
+        'mapDestinasi'
+    ).setView(
+        [-7.2, 110.5],
+        6
+    );
+
+
+L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom: 19,
+        attribution:
+            '&copy; OpenStreetMap'
+    }
+).addTo(
+    mapDestinasi
+);
+
+
+let markerDestinasi =
+    L.layerGroup().addTo(
+        mapDestinasi
+    );
+
+
+
+/* =====================================================
+   DATA DESTINASI
+===================================================== */
+
+fetch('/data-destinasi/')
+
+.then(response => {
+
+    if (!response.ok) {
+
+        throw new Error(
+            'Gagal mengambil data destinasi'
+        );
+
+    }
+
+    return response.json();
+
+})
+
+.then(data => {
+
+    semuaDestinasi =
+        data;
+
+
+    console.log(
+        'Jumlah destinasi:',
+        data.length
+    );
+
+
+    isiFilterProvinsi(
+        data
+    );
+
+
+    tampilkanDestinasi(
+        data
+    );
+
+
+    buatDiagramProvinsi(
+        data
+    );
+
+
+    buatDiagramKategori(
+        data
+    );
+
+})
+
+.catch(error => {
+
+    console.error(
+        'Gagal mengambil data destinasi:',
+        error
+    );
+
+});
+
+
+
+/* =====================================================
+   FILTER PROVINSI
+===================================================== */
+
+function isiFilterProvinsi(data) {
+
+    const filter =
+        document.getElementById(
+            'filterProvinsi'
+        );
+
+
+    const daftar =
+        new Set();
+
+
+    data.forEach(destinasi => {
+
+        if (
+            destinasi.provinsi
+        ) {
+
+            daftar.add(
+                destinasi.provinsi
+            );
+
+        }
+
+    });
+
+
+    Array.from(daftar)
+        .sort()
+        .forEach(provinsi => {
+
+            const option =
+                document.createElement(
+                    'option'
+                );
+
+
+            option.value =
+                provinsi;
+
+
+            option.textContent =
+                provinsi;
+
+
+            filter.appendChild(
+                option
+            );
+
+        });
+
+
+    filter.addEventListener(
+        'change',
+        jalankanFilterDestinasi
+    );
+
+}
+
+
+
+/* =====================================================
+   SEARCH DESTINASI
+===================================================== */
+
+document.getElementById(
+    'searchDestinasi'
+).addEventListener(
+    'input',
+    jalankanFilterDestinasi
+);
+
+
+document.getElementById(
+    'clearSearchDestinasi'
+).addEventListener(
+    'click',
+    function() {
+
+        document.getElementById(
+            'searchDestinasi'
+        ).value = '';
+
+        document.getElementById(
+            'filterProvinsi'
+        ).value = 'SEMUA';
+
+        this.style.display = 'none';
+
+        jalankanFilterDestinasi();
+
+    }
+);
+
+
+
+/* =====================================================
+   FILTER + SEARCH DESTINASI
+===================================================== */
+
+function jalankanFilterDestinasi() {
+
+    const keyword =
+        document.getElementById(
+            'searchDestinasi'
+        ).value
+            .toLowerCase()
+            .trim();
+
+
+    const provinsi =
+        document.getElementById(
+            'filterProvinsi'
+        ).value;
+
+
+    document.getElementById(
+        'clearSearchDestinasi'
+    ).style.display =
+        keyword ? 'flex' : 'none';
+
+
+    let hasil =
+        semuaDestinasi;
+
+
+    /* FILTER PROVINSI */
+
+    if (provinsi !== 'SEMUA') {
+
+        hasil =
+            hasil.filter(
+                destinasi =>
+                    destinasi.provinsi ===
+                    provinsi
+            );
+
+    }
+
+
+    /* SEARCH */
+
+    if (keyword !== '') {
+
+        hasil =
+            hasil.filter(destinasi => {
+
+                const nama =
+                    (
+                        destinasi.nama || ''
+                    )
+                    .toLowerCase();
+
+
+                const prov =
+                    (
+                        destinasi.provinsi || ''
+                    )
+                    .toLowerCase();
+
+
+                const kabupaten =
+                    (
+                        destinasi.kabupaten_kota || ''
+                    )
+                    .toLowerCase();
+
+
+                const kategori =
+                    (
+                        destinasi.kategori || ''
+                    )
+                    .toLowerCase();
+
+
+                return (
+                    nama.includes(keyword) ||
+                    prov.includes(keyword) ||
+                    kabupaten.includes(keyword) ||
+                    kategori.includes(keyword)
+                );
+
+            });
+
+    }
+
+
+    tampilkanDestinasi(
+        hasil
+    );
+
+
+    document.getElementById(
+        'searchInfoDestinasi'
+    ).innerHTML = `
+
+        <i class="bi bi-info-circle"></i>
+
+        Menampilkan
+        <strong>${hasil.length}</strong>
+        dari
+        <strong>${semuaDestinasi.length}</strong>
+        destinasi wisata
+
+    `;
+
+}
+
+
+
+/* =====================================================
+   TAMPILKAN DESTINASI
+===================================================== */
+
+function tampilkanDestinasi(data) {
+
+    markerDestinasi.clearLayers();
+
+
+    document.getElementById(
+        'totalDestinasi'
+    ).innerText =
+        data.length;
+
+
+    document.getElementById(
+        'dashboardDestinasi'
+    ).innerText =
+        semuaDestinasi.length;
+
+
+
+    /* PROVINSI */
+
+    const provinsi =
+        new Set();
+
+
+    data.forEach(destinasi => {
+
+        if (
+            destinasi.provinsi
+        ) {
+
+            provinsi.add(
+                destinasi.provinsi
+            );
+
+        }
+
+    });
+
+
+    document.getElementById(
+        'totalProvinsi'
+    ).innerText =
+        provinsi.size;
+
+
+    document.getElementById(
+        'dashboardProvinsi'
+    ).innerText =
+
+        new Set(
+            semuaDestinasi
+                .map(
+                    item =>
+                        item.provinsi
+                )
+                .filter(Boolean)
+        ).size;
+
+
+
+    /* KABUPATEN */
+
+    const kabupaten =
+        new Set();
+
+
+    data.forEach(destinasi => {
+
+        if (
+            destinasi.kabupaten_kota
+        ) {
+
+            kabupaten.add(
+                destinasi.kabupaten_kota
+            );
+
+        }
+
+    });
+
+
+    document.getElementById(
+        'totalKabupaten'
+    ).innerText =
+        kabupaten.size;
+
+
+
+    /* KATEGORI */
+
+    const kategori =
+        new Set();
+
+
+    data.forEach(destinasi => {
+
+        if (
+            destinasi.kategori
+        ) {
+
+            kategori.add(
+                destinasi.kategori
+            );
+
+        }
+
+    });
+
+
+    document.getElementById(
+        'totalKategori'
+    ).innerText =
+        kategori.size;
+
+
+
+    /* MARKER */
+
+    data.forEach(destinasi => {
+
+        const latitude =
+            parseFloat(
+                destinasi.latitude
+            );
+
+
+        const longitude =
+            parseFloat(
+                destinasi.longitude
+            );
+
+
+        if (
+            isNaN(latitude) ||
+            isNaN(longitude) ||
+            latitude === 0 ||
+            longitude === 0
+        ) {
+
+            return;
+
+        }
+
+
+        const marker =
+            L.marker([
+                latitude,
+                longitude
+            ]);
+
+
+        marker.bindPopup(`
+
+            <div style="min-width:250px">
+
+                <h5 style="
+                    font-weight:800;
+                    margin-bottom:8px;
+                ">
+
+                    🌏 ${destinasi.nama}
+
+                </h5>
+
+                <hr>
+
+                <b>Provinsi:</b>
+                ${destinasi.provinsi || '-'}
+
+                <br><br>
+
+                <b>Kabupaten/Kota:</b>
+                ${destinasi.kabupaten_kota || '-'}
+
+                <br><br>
+
+                <b>Kategori:</b>
+                ${destinasi.kategori || '-'}
+
+            </div>
+
+        `);
+
+
+        markerDestinasi.addLayer(
+            marker
+        );
+
+    });
+
+
+
+    /* TABEL */
+
+    const tabel =
+        document.getElementById(
+            'tabelDestinasi'
+        );
+
+
+    tabel.innerHTML = '';
+
+
+    if (data.length === 0) {
+
+        tabel.innerHTML = `
+
+            <tr>
+
+                <td
+                    colspan="5"
+                    class="text-center text-muted py-4"
+                >
+
+                    <i class="bi bi-search fs-4"></i>
+
+                    <br>
+
+                    Destinasi tidak ditemukan.
+
+                </td>
+
+            </tr>
+
+        `;
+
+    }
+
+
+    data.forEach(
+        (destinasi, index) => {
+
+            const row =
+                document.createElement(
+                    'tr'
+                );
+
+
+            row.innerHTML = `
+
+                <td>
+                    <strong>
+                        ${index + 1}
+                    </strong>
+                </td>
+
+                <td>
+                    <strong>
+                        ${destinasi.nama || '-'}
+                    </strong>
+                </td>
+
+                <td>
+                    ${destinasi.provinsi || '-'}
+                </td>
+
+                <td>
+                    ${destinasi.kabupaten_kota || '-'}
+                </td>
+
+                <td>
+                    ${destinasi.kategori || '-'}
+                </td>
+
+            `;
+
+
+            tabel.appendChild(
+                row
+            );
+
+        }
+    );
+
+
+
+    /* STATISTIK */
+
+    document.getElementById(
+        'statTotalDestinasi'
+    ).innerText =
+        semuaDestinasi.length;
+
+
+    document.getElementById(
+        'statTotalProvinsi'
+    ).innerText =
+
+        new Set(
+            semuaDestinasi
+                .map(
+                    item =>
+                        item.provinsi
+                )
+                .filter(Boolean)
+        ).size;
+
+
+    document.getElementById(
+        'statTotalKabupaten'
+    ).innerText =
+
+        new Set(
+            semuaDestinasi
+                .map(
+                    item =>
+                        item.kabupaten_kota
+                )
+                .filter(Boolean)
+        ).size;
+
+
+    document.getElementById(
+        'statTotalKategori'
+    ).innerText =
+
+        new Set(
+            semuaDestinasi
+                .map(
+                    item =>
+                        item.kategori
+                )
+                .filter(Boolean)
+        ).size;
+
+}
+
+
+
+/* =====================================================
+   DIAGRAM PROVINSI
+===================================================== */
+
+function buatDiagramProvinsi(data) {
+
+    const jumlah = {};
+
+
+    data.forEach(destinasi => {
+
+        const provinsi =
+            destinasi.provinsi ||
+            'Tidak diketahui';
+
+
+        if (!jumlah[provinsi]) {
+
+            jumlah[provinsi] = 0;
+
+        }
+
+
+        jumlah[provinsi]++;
+
+    });
+
+
+    chartProvinsi =
+        new Chart(
+
+            document.getElementById(
+                'chartProvinsi'
+            ),
+
+            {
+
+                type: 'bar',
+
+                data: {
+
+                    labels:
+                        Object.keys(
+                            jumlah
+                        ),
+
+                    datasets: [{
+
+                        label:
+                            'Jumlah Destinasi',
+
+                        data:
+                            Object.values(
+                                jumlah
+                            ),
+
+                        borderRadius: 7,
+
+                        borderSkipped: false
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        }
+
+                    }
+
+                }
+
+            }
+
+        );
+
+}
+
+
+
+/* =====================================================
+   DIAGRAM KATEGORI
+===================================================== */
+
+function buatDiagramKategori(data) {
+
+    const jumlah = {};
+
+
+    data.forEach(destinasi => {
+
+        const kategori =
+            destinasi.kategori ||
+            'Tidak diketahui';
+
+
+        if (!jumlah[kategori]) {
+
+            jumlah[kategori] = 0;
+
+        }
+
+
+        jumlah[kategori]++;
+
+    });
+
+
+    chartKategori =
+        new Chart(
+
+            document.getElementById(
+                'chartKategori'
+            ),
+
+            {
+
+                type: 'doughnut',
+
+                data: {
+
+                    labels:
+                        Object.keys(
+                            jumlah
+                        ),
+
+                    datasets: [{
+
+                        data:
+                            Object.values(
+                                jumlah
+                            )
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+
+                            position: 'bottom'
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        );
+
+}
+
+
+
+/* =====================================================
+   SIDEBAR ACTIVE MENU
+===================================================== */
+
+const sections =
+    document.querySelectorAll(
+        '.content > div[id]'
+    );
+
+
+const menuLinks =
+    document.querySelectorAll(
+        '.menu-link'
+    );
+
+
+window.addEventListener(
+    'scroll',
+    function() {
+
+        let current = 'dashboard';
+
+
+        sections.forEach(section => {
+
+            const sectionTop =
+                section.offsetTop;
+
+
+            if (
+                window.scrollY >=
+                sectionTop - 150
+            ) {
+
+                current =
+                    section.getAttribute(
+                        'id'
+                    );
+
+            }
+
+        });
+
+
+        menuLinks.forEach(link => {
+
+            link.classList.remove(
+                'active'
+            );
+
+
+            const href =
+                link.getAttribute(
+                    'href'
+                );
+
+
+            if (
+                href ===
+                '#' + current
+            ) {
+
+                link.classList.add(
+                    'active'
+                );
+
+            }
+
+        });
+
+    }
+);
+
+
+
+/* =====================================================
+   FIX MAP SIZE
+===================================================== */
+
+setTimeout(
+    function() {
+
+        mapUMKM.invalidateSize();
+
+        mapDestinasi.invalidateSize();
+
+    },
+    500
+);
+
+</script>
+
+
+</body>
+
+</html>

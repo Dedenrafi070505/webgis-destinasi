@@ -1,0 +1,508 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Gempa Bumi Indonesia</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        /* Header */
+        .header {
+            background: #07558a;
+            color: white;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .header p {
+            margin: 5px 0 0;
+            font-size: 13px;
+            color: #e0eaf2;
+        }
+
+        .header button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .header button:hover {
+            background: #e5e5e5;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            height: 85vh;
+        }
+
+        /* Daftar Gempa */
+        #daftar {
+            width: 350px;
+            padding: 12px;
+            overflow-y: auto;
+            background: #f5f5f5;
+        }
+
+        #daftar h3 {
+            margin-top: 5px;
+            font-size: 16px;
+        }
+
+        #status {
+            font-size: 12px;
+            color: #555;
+        }
+
+        .gempa {
+            background: white;
+            padding: 10px;
+            margin-bottom: 9px;
+            border-radius: 5px;
+            cursor: pointer;
+            border-left: 5px solid #e74c3c;
+            box-shadow: 0 1px 3px #ddd;
+        }
+
+        .gempa:hover {
+            background: #e5f2ff;
+        }
+
+        .magnitudo {
+            display: inline-block;
+            font-weight: bold;
+            color: white;
+            padding: 4px 7px;
+            border-radius: 3px;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .gempa p {
+            margin: 5px 0;
+            font-size: 12px;
+        }
+
+        .gempa b {
+            font-size: 13px;
+        }
+
+        /* Peta */
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        /* Legenda */
+        .legend {
+            background: white;
+            padding: 10px;
+            line-height: 22px;
+            border-radius: 5px;
+            box-shadow: 0 1px 5px #999;
+            font-size: 12px;
+        }
+
+        .legend span {
+            font-size: 16px;
+        }
+
+        /* Tampilan HP */
+        @media (max-width: 700px) {
+            .header h3 {
+                font-size: 15px;
+            }
+
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+
+            #daftar {
+                width: 100%;
+                max-height: 300px;
+            }
+
+            #map {
+                height: 500px;
+                flex: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header Utama -->
+    <div class="header">
+
+        <div>
+            <h3>15 Gempa Terkini (M 5.0+)</h3>
+
+            <p id="infoGempa">
+                Memuat data gempa BMKG...
+            </p>
+        </div>
+
+        <button onclick="location.reload()">
+            Muat Ulang
+        </button>
+
+    </div>
+
+    <div class="container">
+
+        <!-- Daftar Gempa -->
+        <div id="daftar">
+
+            <h3>Daftar Gempa Terkini</h3>
+
+            <p id="status">
+                Memuat data gempa...
+            </p>
+
+            <div id="listGempa"></div>
+
+        </div>
+
+        <!-- Peta Indonesia -->
+        <div id="map"></div>
+
+    </div>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+
+        // URL JSON BMKG
+        const urlBMKG =
+            'https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json';
+
+        let dataGempa = [];
+
+        const markerGempa = [];
+
+        // Membuat peta Indonesia
+        const map = L.map('map').setView([-2.5, 118], 5);
+
+        // OpenStreetMap
+        const osm = L.tileLayer(
+            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }
+        ).addTo(map);
+
+
+        // Menentukan warna berdasarkan kedalaman
+        function warnaKedalaman(kedalaman) {
+
+            const angka = parseFloat(kedalaman);
+
+            if (angka < 70) {
+                return 'red';
+            } else if (angka <= 300) {
+                return 'orange';
+            } else {
+                return 'green';
+            }
+
+        }
+
+
+        // Memilih gempa dari daftar
+        function pilihGempa(index) {
+
+            const marker = markerGempa[index];
+
+            if (marker) {
+
+                map.setView(marker.getLatLng(), 7);
+
+                marker.openPopup();
+
+            }
+
+        }
+
+
+        // Menampilkan daftar dan marker gempa
+        function tampilkanGempa() {
+
+            const daftar = document.getElementById('listGempa');
+
+            const status = document.getElementById('status');
+
+            const info = document.getElementById('infoGempa');
+
+            if (!Array.isArray(dataGempa) || dataGempa.length === 0) {
+
+                status.textContent = 'Data gempa tidak tersedia.';
+
+                return;
+
+            }
+
+            // Informasi jumlah dan waktu pembaruan
+            status.textContent =
+                dataGempa.length + ' data gempa ditemukan';
+
+            info.textContent =
+                dataGempa.length +
+                ' gempa M 5.0+ terakhir · diperbarui ' +
+                new Date().toLocaleTimeString('id-ID');
+
+
+            // Membuat daftar gempa dan marker
+            dataGempa.forEach(function(g, index) {
+
+                const latitude = parseFloat(g.latitude);
+
+                const longitude = parseFloat(g.longitude);
+
+                if (
+                    !Number.isFinite(latitude) ||
+                    !Number.isFinite(longitude)
+                ) {
+                    return;
+                }
+
+                const warna = warnaKedalaman(g.kedalaman);
+
+                const magnitude = parseFloat(g.magnitude) || 5;
+
+
+                // Membuat marker pada peta
+                const marker = L.circleMarker(
+                    [latitude, longitude],
+                    {
+                        radius: Math.max(7, magnitude * 2),
+                        color: warna,
+                        fillColor: warna,
+                        fillOpacity: 0.8
+                    }
+                ).addTo(map);
+
+
+                // Informasi popup marker
+                marker.bindPopup(
+                    '<b>Magnitudo: ' + g.magnitude + '</b><br>' +
+                    'Wilayah: ' + g.wilayah + '<br>' +
+                    'Tanggal: ' + g.tanggal + '<br>' +
+                    'Jam: ' + g.jam + '<br>' +
+                    'Kedalaman: ' + g.kedalaman + '<br>' +
+                    'Potensi: ' + g.potensi
+                );
+
+                markerGempa[index] = marker;
+
+
+                // Membuat item daftar gempa
+                const item = document.createElement('div');
+
+                item.className = 'gempa';
+
+                item.style.borderLeftColor = warna;
+
+
+                // Magnitudo
+                const magnitudo = document.createElement('div');
+
+                magnitudo.className = 'magnitudo';
+
+                magnitudo.style.backgroundColor = warna;
+
+                magnitudo.textContent = g.magnitude;
+
+
+                // Wilayah
+                const wilayah = document.createElement('b');
+
+                wilayah.textContent = g.wilayah;
+
+
+                // Tanggal dan jam
+                const waktu = document.createElement('p');
+
+                waktu.textContent = g.tanggal + ' - ' + g.jam;
+
+
+                // Kedalaman
+                const kedalaman = document.createElement('small');
+
+                kedalaman.textContent =
+                    'Kedalaman: ' + g.kedalaman;
+
+
+                // Memasukkan elemen ke daftar
+                item.appendChild(magnitudo);
+
+                item.appendChild(document.createElement('br'));
+
+                item.appendChild(wilayah);
+
+                item.appendChild(waktu);
+
+                item.appendChild(kedalaman);
+
+
+                // Klik daftar untuk melihat marker
+                item.addEventListener('click', function() {
+
+                    pilihGempa(index);
+
+                });
+
+                daftar.appendChild(item);
+
+            });
+
+        }
+
+
+        // Mengambil data langsung dari website BMKG
+        function ambilDataGempa() {
+
+            const status = document.getElementById('status');
+
+            const info = document.getElementById('infoGempa');
+
+            fetch(urlBMKG)
+
+                .then(function(response) {
+
+                    if (!response.ok) {
+
+                        throw new Error('HTTP ' + response.status);
+
+                    }
+
+                    return response.json();
+
+                })
+
+                .then(function(data) {
+
+                    // Mengambil data gempa BMKG
+                    const daftar = data.Infogempa.gempa;
+
+                    // Mengambil 15 gempa terbaru
+                    dataGempa = daftar.slice(0, 15).map(function(g) {
+
+                        // Format koordinat: latitude,longitude
+                        const koordinat = g.Coordinates.split(',');
+
+                        return {
+
+                            latitude: parseFloat(koordinat[0]),
+
+                            longitude: parseFloat(koordinat[1]),
+
+                            magnitude: g.Magnitude,
+
+                            kedalaman: g.Kedalaman,
+
+                            wilayah: g.Wilayah,
+
+                            tanggal: g.Tanggal,
+
+                            jam: g.Jam,
+
+                            potensi: g.Potensi
+
+                        };
+
+                    });
+
+                    // Menampilkan data
+                    tampilkanGempa();
+
+                })
+
+                .catch(function(error) {
+
+                    status.textContent =
+                        'Gagal mengambil data BMKG: ' + error.message;
+
+                    info.textContent =
+                        'Data BMKG belum berhasil dimuat';
+
+                    console.error('Error BMKG:', error);
+
+                });
+
+        }
+
+
+        // Kontrol layer peta
+        L.control.layers({
+
+            'OpenStreetMap': osm
+
+        }).addTo(map);
+
+
+        // Kontrol skala
+        L.control.scale().addTo(map);
+
+
+        // Legenda kedalaman gempa
+        const legend = L.control({
+
+            position: 'bottomright'
+
+        });
+
+        legend.onAdd = function() {
+
+            const div = L.DomUtil.create('div', 'legend');
+
+            div.innerHTML =
+
+                '<b>Kedalaman Gempa</b><br>' +
+
+                '<span style="color:red">●</span> Dangkal (&lt; 70 km)<br>' +
+
+                '<span style="color:orange">●</span> Menengah (70-300 km)<br>' +
+
+                '<span style="color:green">●</span> Dalam (&gt; 300 km)';
+
+            return div;
+
+        };
+
+        legend.addTo(map);
+
+
+        // Menjalankan pengambilan data
+        ambilDataGempa();
+
+    </script>
+
+</body>
+</html>

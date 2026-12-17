@@ -1,0 +1,56 @@
+[
+    {
+        "kode": "31",
+        "provinsi": "DKI Jakarta",
+        "tahun": 2024,
+        "luas_wilayah": 660.98,
+        "populasi": 10684900,
+        "jumlah_petani": 13416,
+        "luas_panen_padi": 498.31
+    },
+    {
+        "kode": "32",
+        "provinsi": "Jawa Barat",
+        "tahun": 2024,
+        "luas_wilayah": 37053.33,
+        "populasi": 50345200,
+        "jumlah_petani": 3249879,
+        "luas_panen_padi": 1475362.09
+    },
+    {
+        "kode": "33",
+        "provinsi": "Jawa Tengah",
+        "tahun": 2024,
+        "luas_wilayah": 34347.43,
+        "populasi": 37892300,
+        "jumlah_petani": 4218349,
+        "luas_panen_padi": 1554777.14
+    },
+    {
+        "kode": "34",
+        "provinsi": "DI Yogyakarta",
+        "tahun": 2024,
+        "luas_wilayah": 3170.64,
+        "populasi": 3759500,
+        "jumlah_petani": 431133,
+        "luas_panen_padi": 96976.13
+    },
+    {
+        "kode": "35",
+        "provinsi": "Jawa Timur",
+        "tahun": 2024,
+        "luas_wilayah": 48036.84,
+        "populasi": 41814500,
+        "jumlah_petani": 5676717,
+        "luas_panen_padi": 1616985.05
+    },
+    {
+        "kode": "36",
+        "provinsi": "Banten",
+        "tahun": 2024,
+        "luas_wilayah": 9352.77,
+        "populasi": 12431400,
+        "jumlah_petani": 609226,
+        "luas_panen_padi": 299090.79
+    }
+]

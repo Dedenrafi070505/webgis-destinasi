@@ -1,0 +1,451 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Provinsi Indonesia</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+        }
+
+        header {
+            height: 52px;
+            padding: 8px 16px;
+            background: #1f4e79;
+            color: #fff;
+            display: flex;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        header small {
+            display: block;
+            font-size: 12px;
+            opacity: .85;
+        }
+
+        .wadah {
+            display: flex;
+            height: calc(100vh - 52px);
+        }
+
+        #panel {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #ddd;
+            background: #fafafa;
+        }
+
+        #cari {
+            margin: 10px;
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #daftar {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        #map {
+            flex: 1;
+        }
+
+        .item {
+            padding: 7px 12px;
+            border-bottom: 1px solid #e5e5e5;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .item:hover {
+            background: #e3eef9;
+        }
+
+        .item.aktif {
+            background: #fbe3e6;
+            border-left: 4px solid #d1495b;
+            font-weight: 600;
+        }
+
+        .item .kode {
+            display: inline-block;
+            min-width: 28px;
+            margin-right: 6px;
+            padding: 1px 4px;
+            border-radius: 3px;
+            background: #1f4e79;
+            color: #fff;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .pesan {
+            padding: 12px;
+            font-size: 13px;
+        }
+
+        .pesan.error {
+            color: #b00020;
+        }
+
+        @media (max-width: 700px) {
+            .wadah {
+                flex-direction: column;
+            }
+
+            #panel {
+                width: 100%;
+                height: 35%;
+                border-right: 0;
+                border-bottom: 1px solid #ddd;
+            }
+        }
+    </style>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>Peta Provinsi Indonesia</h1>
+            <small id="status">Memuat data provinsi...</small>
+        </div>
+    </header>
+
+    <div class="wadah">
+
+        <div id="panel">
+            <input id="cari" type="search" placeholder="Cari provinsi...">
+            <div id="daftar">
+                <div class="pesan">Memuat data...</div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+    </div>
+
+    <script>
+
+        // 1. Mengambil data provinsi dari database Django
+        const URL_PROVINSI = "/data-provinsi/";
+
+        // 2. Folder GeoJSON batas wilayah provinsi
+        const URL_FOLDER_JSON = "{% static 'json/' %}";
+
+
+        // 3. Membuat peta Indonesia
+        const map = L.map("map", {
+            minZoom: 4
+        }).fitBounds([[-11.5, 94.5], [6.5, 141.5]]);
+
+
+        // 4. Layer OpenStreetMap
+        const osm = L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }
+        ).addTo(map);
+
+
+        // 5. Layer citra satelit
+        const satelit = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            {
+                maxZoom: 19,
+                attribution: "Tiles &copy; Esri"
+            }
+        );
+
+
+        // 6. Layer provinsi dan batas wilayah
+        const lapisanProvinsi = L.featureGroup().addTo(map);
+        const lapisanBatas = L.featureGroup().addTo(map);
+
+
+        // 7. Kontrol layer peta
+        L.control.layers(
+            {
+                "OpenStreetMap": osm,
+                "Citra Satelit": satelit
+            },
+            {
+                "Provinsi": lapisanProvinsi,
+                "Batas Provinsi": lapisanBatas
+            }
+        ).addTo(map);
+
+        L.control.scale({
+            imperial: false
+        }).addTo(map);
+
+
+        // 8. Mengamankan teks sebelum dimasukkan ke HTML
+        function aman(teks) {
+            const div = document.createElement("div");
+            div.textContent = teks ?? "";
+            return div.innerHTML;
+        }
+
+
+        // 9. Penyimpanan GeoJSON agar tidak dimuat berulang
+        const cacheGeojson = {};
+        let itemAktif = null;
+
+
+        // 10. Gaya polygon batas provinsi
+        const gayaBatas = {
+            color: "#d1495b",
+            weight: 2,
+            opacity: 1,
+            fillColor: "#d1495b",
+            fillOpacity: 0.15
+        };
+
+
+        // 11. Menampilkan polygon ketika provinsi dipilih
+        async function tampilkanPolygon(p, marker, item) {
+
+            const status = document.getElementById("status");
+
+            if (itemAktif) {
+                itemAktif.classList.remove("aktif");
+            }
+
+            item.classList.add("aktif");
+            itemAktif = item;
+
+            try {
+
+                if (!cacheGeojson[p.id]) {
+
+                    status.textContent = `Memuat batas wilayah ${p.name}...`;
+
+                    const respon = await fetch(
+                        `${URL_FOLDER_JSON}${p.id}.geojson`
+                    );
+
+                    if (!respon.ok) {
+                        throw new Error(`HTTP ${respon.status}`);
+                    }
+
+                    cacheGeojson[p.id] = await respon.json();
+                }
+
+                lapisanBatas.clearLayers();
+
+                const polygon = L.geoJSON(
+                    cacheGeojson[p.id],
+                    {
+                        style: gayaBatas,
+
+                        onEachFeature: (fitur, layer) => {
+
+                            layer.bindTooltip(p.name, {
+                                sticky: true
+                            });
+
+                            layer.on("mouseover", () => {
+                                layer.setStyle({
+                                    fillOpacity: 0.3
+                                });
+                            });
+
+                            layer.on("mouseout", () => {
+                                layer.setStyle({
+                                    fillOpacity: 0.15
+                                });
+                            });
+
+                        }
+                    }
+                ).addTo(lapisanBatas);
+
+                map.flyToBounds(
+                    polygon.getBounds(),
+                    {
+                        padding: [30, 30],
+                        duration: 0.8
+                    }
+                );
+
+                marker.openPopup();
+
+                status.textContent =
+                    `Batas wilayah: ${p.name} (${p.id}.geojson)`;
+
+            } catch (err) {
+
+                console.error(err);
+
+                lapisanBatas.clearLayers();
+
+                map.flyTo(
+                    [
+                        Number(p.latitude),
+                        Number(p.longitude)
+                    ],
+                    7
+                );
+
+                marker.openPopup();
+
+                status.textContent =
+                    `Batas wilayah ${p.name} tidak bisa dimuat (${p.id}.geojson: ${err.message})`;
+
+            }
+        }
+
+
+        // 12. Mengambil data provinsi dari database
+        async function muatProvinsi() {
+
+            const status = document.getElementById("status");
+            const daftar = document.getElementById("daftar");
+
+            try {
+
+                const respon = await fetch(URL_PROVINSI);
+
+                if (!respon.ok) {
+                    throw new Error(`HTTP ${respon.status}`);
+                }
+
+                // Data berasal dari PostgreSQL melalui Django
+                const dataProvinsi = await respon.json();
+
+                daftar.innerHTML = "";
+
+                dataProvinsi.forEach((p) => {
+
+                    const lat = Number(p.latitude);
+                    const lon = Number(p.longitude);
+
+                    // Membuat marker provinsi
+                    const marker = L.marker(
+                        [lat, lon],
+                        {
+                            title: p.name
+                        }
+                    )
+                    .bindPopup(`
+                        <b>${aman(p.name)}</b><br>
+                        Kode wilayah: ${aman(p.id)}<br>
+                        <small>Lat ${lat}, Lon ${lon}</small>
+                    `)
+                    .bindTooltip(p.name);
+
+                    marker.addTo(lapisanProvinsi);
+
+
+                    // Membuat daftar provinsi di sidebar
+                    const item = document.createElement("div");
+
+                    item.className = "item";
+                    item.dataset.nama = p.name.toLowerCase();
+
+                    item.innerHTML = `
+                        <span class="kode">${aman(p.id)}</span>
+                        ${aman(p.name)}
+                    `;
+
+
+                    // Klik daftar untuk menampilkan polygon
+                    item.onclick = () => {
+                        tampilkanPolygon(p, marker, item);
+                    };
+
+
+                    // Klik marker untuk menampilkan polygon
+                    marker.on("click", () => {
+                        tampilkanPolygon(p, marker, item);
+                    });
+
+
+                    daftar.appendChild(item);
+
+                });
+
+
+                // Menyesuaikan tampilan peta dengan marker
+                if (lapisanProvinsi.getLayers().length > 0) {
+                    map.fitBounds(
+                        lapisanProvinsi.getBounds(),
+                        {
+                            padding: [30, 30]
+                        }
+                    );
+                }
+
+                status.textContent =
+                    `${dataProvinsi.length} provinsi dimuat dari database PostgreSQL`;
+
+
+            } catch (err) {
+
+                console.error(err);
+
+                status.textContent = "Gagal memuat data";
+
+                daftar.innerHTML = `
+                    <div class="pesan error">
+                        Data provinsi tidak bisa dimuat
+                        (${aman(err.message)}).
+                        <br><br>
+                        Periksa URL:
+                        <code>${aman(URL_PROVINSI)}</code>
+                    </div>
+                `;
+
+            }
+        }
+
+
+        // 13. Fitur pencarian provinsi
+        document.getElementById("cari").addEventListener(
+            "input",
+            (e) => {
+
+                const kata = e.target.value.toLowerCase();
+
+                document.querySelectorAll("#daftar .item").forEach((item) => {
+
+                    item.style.display =
+                        item.dataset.nama.includes(kata) ? "" : "none";
+
+                });
+
+            }
+        );
+
+
+        // 14. Menjalankan pemuatan data provinsi
+        muatProvinsi();
+
+    </script>
+
+</body>
+</html>
