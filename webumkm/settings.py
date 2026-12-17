@@ -4,6 +4,7 @@ Django settings for webumkm project.
 
 from pathlib import Path
 import os
+import dj_database_url
 
 
 # ==========================================================
@@ -127,51 +128,48 @@ TEMPLATES = [
 ]
 
 
-# ==========================================================
+# ==============================
 # DATABASE
-# ==========================================================
+# ==============================
 
-DATABASES = {
+if os.environ.get('DATABASE_URL'):
 
-    'default': {
+    # DATABASE EthioDeploy
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
+    }
 
-        'ENGINE':
-            'django.db.backends.postgresql',
+else:
 
-        'NAME':
-            os.environ.get(
+    # DATABASE lokal
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get(
                 'DB_NAME',
                 'webgis'
             ),
-
-        'USER':
-            os.environ.get(
+            'USER': os.environ.get(
                 'DB_USER',
                 'postgres'
             ),
-
-        'PASSWORD':
-            os.environ.get(
+            'PASSWORD': os.environ.get(
                 'DB_PASSWORD',
                 'Deden07'
             ),
-
-        'HOST':
-            os.environ.get(
+            'HOST': os.environ.get(
                 'DB_HOST',
                 'localhost'
             ),
-
-        'PORT':
-            os.environ.get(
+            'PORT': os.environ.get(
                 'DB_PORT',
                 '5432'
             ),
-
+        }
     }
-
-}
-
 
 # ==========================================================
 # PASSWORD VALIDATION
