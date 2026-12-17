@@ -5,19 +5,24 @@ from . import views, view_peta
 urlpatterns = [
 
     # ==========================================
+    # HALAMAN UTAMA
+    # ==========================================
+
+    path(
+        '',
+        view_peta.dashboard_umkm,
+        name='home'
+    ),
+
+    # ==========================================
     # HEALTH CHECK
     # ==========================================
-path(
-    '',
-    view_peta.dashboard_umkm,
-    name='home'
-),
+
     path(
         'healthz/',
         view_peta.healthz,
         name='healthz'
     ),
-
 
     # ==========================================
     # HALAMAN PETA LAMA
@@ -47,7 +52,6 @@ path(
         name='petakampus'
     ),
 
-
     # ==========================================
     # PETA PROVINSI
     # ==========================================
@@ -64,7 +68,6 @@ path(
         name='data_provinsi'
     ),
 
-
     # ==========================================
     # PETA PERTANIAN
     # ==========================================
@@ -74,7 +77,6 @@ path(
         view_peta.peta_pertanian,
         name='peta_pertanian'
     ),
-
 
     # ==========================================
     # DATA UMKM
@@ -86,7 +88,6 @@ path(
         name='data_umkm'
     ),
 
-
     # ==========================================
     # DATA DESTINASI
     # ==========================================
@@ -97,9 +98,8 @@ path(
         name='data_destinasi'
     ),
 
-
     # ==========================================
-    # DASHBOARD UTAMA
+    # DASHBOARD
     # ==========================================
 
     path(
@@ -114,21 +114,11 @@ path(
         name='umkm'
     ),
 
-
-    # ==========================================
-    # DASHBOARD HOME
-    # ==========================================
-
     path(
         'home/',
         view_peta.dashboard_home,
         name='dashboard_home'
     ),
-
-
-    # ==========================================
-    # DASHBOARD DESTINASI
-    # ==========================================
 
     path(
         'destinasi/',
